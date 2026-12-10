@@ -174,7 +174,7 @@ $('crowd').innerHTML=row(128,52,14,'#3d121a')+row(172,74,19,'#220a0f')+row(222,1
 /* daily song: a fixed shuffle of the pool, one step per local day */
 const order=POOL.map(s=>s.id);{let r=20261207;for(let i=order.length-1;i>0;i--){r=r*16807%2147483647;const j=r%(i+1);[order[i],order[j]]=[order[j],order[i]]}}
 const today=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,7))/864e5)};
-const STYLES=['Dancefloor','Jump Up','Rollers','Liquid','Jungle','Neuro','Atmospheric'], PAIRS=POOL.filter(s=>s.bpm);
+const STYLES=['Dancefloor','Jump Up','Rollers','Liquid','Jungle','Neuro'], PAIRS=POOL.filter(s=>s.bpm);
 let tweaks=load('drops',{}), mode='free', style='', g, playing=false;
 const two=()=>mode==='double', answers=()=>two()?g.pair:[g.answer], MAX=()=>two()?10:8;
 const dropOf=s=>tweaks[s.id]??s.drop;
@@ -272,13 +272,13 @@ function decks(A,w,done){
   $('found').hidden=!two();if(!two())return;
   $('found').replaceChildren(...A.map((s,d)=>{const show=done||got(s.id),name='Deck '+'AB'[d],solo=()=>el('button',{textContent:'Hear it alone',onclick:()=>hear(s)});
     const art=el('div',{className:'art'},show||g.hints.includes('cover')?el('img',{src:s.art,alt:show?'Cover art for '+s.title:'Blurred cover art',className:show?'':'blur'}):'AB'[d]);
-    return el('div',{},art,el('div',{},...(show?[el('b',{textContent:s.title}),el('span',{textContent:names(s).join(', ')+' '}),...(done?[el('a',{href:s.link,target:'_blank',rel:'noopener',textContent:'Apple Music'})]:[])]:[el('b',{textContent:name}),el('span',{textContent:g.hints.includes('letter')?'Starts with '+s.title[0].toUpperCase():'Not found yet'})]),...(done||!show&&w>=7?[el('div',{},solo())]:[])))}))}
+    return el('div',{},art,el('div',{},...(show?[el('b',{textContent:s.title}),el('span',{textContent:names(s).join(', ')+' '}),...(done?[el('a',{href:s.link,target:'_blank',rel:'noopener',textContent:'Apple Music'})]:[])]:[el('b',{textContent:name}),el('span',{textContent:g.hints.includes('letter')?'By '+s.artist:'Not found yet'})]),...(done||!show&&w>=7?[el('div',{},solo())]:[])))}))}
 function hints(a,w,done){
   const box=$('hints');box.replaceChildren();
   const ask=(k,text)=>box.append(el('span',{textContent:text}),el('button',{textContent:'Yes, show me',onclick:()=>{g.hints.push(k);persist();draw()}}));
   const D=two();
-  if(D){if(!done&&w>=3&&!g.hints.includes('letter'))ask('letter','Want a hint? First letter of each title.');if(!done&&w>=5&&!g.hints.includes('cover'))ask('cover','Want another? Blurred cover art.');if(!done&&w>=7)box.append(el('span',{textContent:answers().some(got)?'You can now hear the missing tune on its own.':'You can now hear each tune on its own.'}));box.hidden=!box.childNodes.length;return}
-  if(!done&&w>=3)g.hints.includes('letter')?box.append(el('span',{className:'letter',textContent:'The title starts with '+a.title[0].toUpperCase()})):ask('letter','Want a hint? First letter of the title.');
+  if(D){if(!done&&w>=3&&!g.hints.includes('letter'))ask('letter','Want a hint? The artists.');if(!done&&w>=5&&!g.hints.includes('cover'))ask('cover','Want another? Blurred cover art.');if(!done&&w>=7)box.append(el('span',{textContent:answers().some(got)?'You can now hear the missing tune on its own.':'You can now hear each tune on its own.'}));box.hidden=!box.childNodes.length;return}
+  if(!done&&w>=3)g.hints.includes('letter')?box.append(el('span',{className:'letter',textContent:'The artist is '+a.artist})):ask('letter','Want a hint? The artist.');
   if(!done&&w>=5)g.hints.includes('cover')?box.append(el('div',{className:'cover'},el('img',{src:a.art,alt:'Blurred cover art'}))):ask('cover','Want another? Blurred cover art.');
   if(!done&&w>=7)box.append(el('span',{textContent:'Last guess. You now get 6 seconds of the drop.'}));
   box.hidden=!box.childNodes.length}
