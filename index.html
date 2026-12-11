@@ -149,7 +149,7 @@ button:hover{background:#3b2227;border-color:#8a4a52}
 <script src="data.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id), ALL=window.SONGS, POOL=ALL.filter(s=>s.clip), byId=id=>ALL.find(s=>s.id===id);
+const $=id=>document.getElementById(id), ALL=window.SONGS, POOL=ALL.filter(s=>s.clip), GAR='Bassline / Garage', isGar=s=>s.styles.includes(GAR), MAIN=POOL.filter(s=>!isGar(s)), byId=id=>ALL.find(s=>s.id===id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('gtd-'+k))??d}catch{return d}}, save=(k,v)=>{try{localStorage.setItem('gtd-'+k,JSON.stringify(v))}catch{}};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const norm=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
@@ -172,9 +172,9 @@ const row=(y,step,k,fill)=>{let o='';for(let x=-20;x<1830;x+=step*rnd(.75,1.2)){
 $('crowd').innerHTML=row(128,52,14,'#3d121a')+row(172,74,19,'#220a0f')+row(222,104,26,'#0b0405')}
 
 /* daily song: a fixed shuffle of the pool, one step per local day */
-const order=POOL.map(s=>s.id);{let r=20261207;for(let i=order.length-1;i>0;i--){r=r*16807%2147483647;const j=r%(i+1);[order[i],order[j]]=[order[j],order[i]]}}
+const order=MAIN.map(s=>s.id);{let r=20261207;for(let i=order.length-1;i>0;i--){r=r*16807%2147483647;const j=r%(i+1);[order[i],order[j]]=[order[j],order[i]]}}
 const today=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,7))/864e5)};
-const STYLES=['Dancefloor','Jump Up','Rollers','Liquid','Jungle','Neuro'], PAIRS=POOL.filter(s=>s.bpm);
+const STYLES=['Dancefloor','Jump Up','Rollers','Liquid','Jungle','Neuro',GAR], PAIRS=POOL.filter(s=>s.bpm);
 let tweaks=load('drops',{}), mode='free', style='', g, playing=false;
 const two=()=>mode==='double', answers=()=>two()?g.pair:[g.answer], MAX=()=>two()?10:8;
 const dropOf=s=>tweaks[s.id]??s.drop;
@@ -237,7 +237,7 @@ function deal(key,pool,ok=()=>true){ /* a small category only clears its own his
   let seen=load(key,[]);const left=()=>pool.filter(s=>!seen.includes(s.id)&&ok(s));
   if(!left().length){const mine=seen.filter(id=>pool.some(s=>s.id===id)),old=new Set(mine.slice(0,Math.ceil(mine.length/2)));seen=seen.filter(id=>!old.has(id));if(!left().length)seen=seen.filter(id=>!pool.some(s=>s.id===id))}
   const c=left(),id=c[roll(c.length)].id;save(key,[...seen.filter(x=>x!==id),id]);return id}
-const draw1=()=>deal('seen',POOL.filter(s=>s.id!==dailyId()&&(!style||s.styles.includes(style))));
+const draw1=()=>deal('seen',POOL.filter(s=>s.id!==dailyId()&&(style?s.styles.includes(style):!isGar(s))));
 const blend=(a,b)=>{const n=x=>parseInt(x.key),d=Math.abs(n(a)-n(b)),k=Math.min(d,12-d);return k===0||k===1&&a.key.slice(-1)===b.key.slice(-1)};
 function draw2(){
   for(let i=0;i<40;i++){const a=byId(deal('seen2',PAIRS)),A=names(a).map(x=>x.toLowerCase()),c=PAIRS.filter(b=>b.id!==a.id&&Math.abs(a.bpm-b.bpm)<=2&&blend(a,b)&&!names(b).some(x=>A.includes(x.toLowerCase())));
@@ -299,7 +299,7 @@ let hits=[],cur=0;
 const shut=()=>{$('list').hidden=true;hits=[];$('q').setAttribute('aria-expanded','false');$('q').removeAttribute('aria-activedescendant')};
 function look(){
   const words=norm($('q').value).split(' ').filter(Boolean);if(!words.length)return shut();
-  hits=ALL.filter(s=>(mode!=='free'||!style||s.styles.includes(style))&&!g.guesses.includes(s.id)&&words.every(w=>norm(label(s)).includes(w))).sort((x,y)=>norm(y.title).startsWith(words[0])-norm(x.title).startsWith(words[0])||x.title.localeCompare(y.title)).slice(0,30);cur=0;show()}
+  hits=ALL.filter(s=>(mode==='free'&&style?s.styles.includes(style):!isGar(s))&&!g.guesses.includes(s.id)&&words.every(w=>norm(label(s)).includes(w))).sort((x,y)=>norm(y.title).startsWith(words[0])-norm(x.title).startsWith(words[0])||x.title.localeCompare(y.title)).slice(0,30);cur=0;show()}
 function show(){
   $('list').hidden=false;$('q').setAttribute('aria-expanded','true');
   $('list').replaceChildren(...(hits.length?hits.map((s,i)=>{const li=el('li',{id:'o'+i,onmousedown:e=>{e.preventDefault()},onclick:()=>guess(s.id)},el('b',{textContent:s.title}),' '+names(s).join(', '));li.setAttribute('role','option');li.setAttribute('aria-selected',i===cur);return li}):[el('li',{textContent:'No song matches that'+(mode==='free'&&style?' in '+style:'')})]));
