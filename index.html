@@ -335,6 +335,7 @@ function start(m,fresh,st=style){
   if(m==='daily'){const d=today();g=old?.day===d?old:{day:d,answer:dailyId(),guesses:[],hints:[]}}
   else if(m==='double')g=fits&&old.pair.every(id=>byId(id)?.bpm)?old:{pair:draw2(),guesses:[],hints:[]};
   else g=fits&&old.style===style&&byId(old.answer)?.clip?old:{answer:draw1(),style,guesses:[],hints:[]};
+  g.guesses=g.guesses.filter(byId);if(m==='daily'&&!byId(g.answer))g={day:g.day,answer:dailyId(),guesses:[],hints:[]};
   persist();$('q').value='';shut();bufs.clear();if(!two())au.src=byId(g.answer).clip;draw()}
 function guess(id){
   if(over()||g.guesses.includes(id))return;g.guesses.push(id);persist();$('q').value='';shut();
