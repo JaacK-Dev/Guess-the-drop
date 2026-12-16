@@ -244,7 +244,8 @@ header h1{font-size:clamp(26px,5vw,40px);line-height:1;margin:0}
 <script src="data.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id), ALL=window.SONGS, POOL=ALL.filter(s=>s.clip), GAR='Bassline / Garage', isGar=s=>s.styles.includes(GAR), MAIN=POOL.filter(s=>!isGar(s)), byId=id=>ALL.find(s=>s.id===id);
+const $=id=>document.getElementById(id), ALL=window.SONGS, HIDDEN=s=>s.hide||s.styles.includes('Liquid'), /* kept in the data, never dealt or searchable */
+  POOL=ALL.filter(s=>s.clip&&!HIDDEN(s)), GAR='Bassline / Garage', isGar=s=>s.styles.includes(GAR), MAIN=POOL.filter(s=>!isGar(s)), byId=id=>ALL.find(s=>s.id===id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('gtd-'+k))??d}catch{return d}}, save=(k,v)=>{try{localStorage.setItem('gtd-'+k,JSON.stringify(v))}catch{}};
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const norm=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
@@ -261,7 +262,7 @@ document.querySelectorAll('.stack').forEach(e=>{e.innerHTML=stack})}
 /* daily song: a fixed shuffle of the pool, one step per local day */
 const order=MAIN.map(s=>s.id);{let r=20261207;for(let i=order.length-1;i>0;i--){r=r*16807%2147483647;const j=r%(i+1);[order[i],order[j]]=[order[j],order[i]]}}
 const today=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,7))/864e5)};
-const STYLES=['Dancefloor','Jump Up','Rollers','Liquid','Jungle','Neuro',GAR], HUE=['#ff5c8a','#ff8a3d','#3ad1c4','#5aa8ff','#7ee06a','#a879ff','#ff5ce1'], PAIRS=POOL.filter(s=>s.bpm);
+const STYLES=['Dancefloor','Jump Up','Rollers','Jungle','Neuro',GAR], HUE=['#ff5c8a','#ff8a3d','#3ad1c4','#7ee06a','#a879ff','#ff5ce1'], PAIRS=POOL.filter(s=>s.bpm);
 let tweaks=load('drops',{}), mode='free', style='', g, playing=false;
 const two=()=>mode==='double', answers=()=>two()?g.pair:[g.answer], MAX=()=>two()?10:8;
 const dropOf=s=>tweaks[s.id]??s.drop;
@@ -333,9 +334,9 @@ function persist(){save(mode,g)}
 function start(m,fresh,st=style){
   halt();mode=m;if(m==='free')style=st;if(m!=='daily')save('last',{m,style});const old=load(m,null),fits=old&&!fresh;
   if(m==='daily'){const d=today();g=old?.day===d?old:{day:d,answer:dailyId(),guesses:[],hints:[]}}
-  else if(m==='double')g=fits&&old.pair.every(id=>byId(id)?.bpm)?old:{pair:draw2(),guesses:[],hints:[]};
-  else g=fits&&old.style===style&&byId(old.answer)?.clip?old:{answer:draw1(),style,guesses:[],hints:[]};
-  g.guesses=g.guesses.filter(byId);if(m==='daily'&&!byId(g.answer))g={day:g.day,answer:dailyId(),guesses:[],hints:[]};
+  else if(m==='double')g=fits&&old.pair.every(id=>byId(id)?.bpm&&!HIDDEN(byId(id)))?old:{pair:draw2(),guesses:[],hints:[]};
+  else g=fits&&old.style===style&&byId(old.answer)?.clip&&!HIDDEN(byId(old.answer))?old:{answer:draw1(),style,guesses:[],hints:[]};
+  g.guesses=g.guesses.filter(byId);if(m==='daily'&&(!byId(g.answer)||HIDDEN(byId(g.answer))&&!g.guesses.length))g={day:g.day,answer:dailyId(),guesses:[],hints:[]};
   persist();$('q').value='';shut();bufs.clear();if(!two())au.src=byId(g.answer).clip;draw()}
 function guess(id){
   if(over()||g.guesses.includes(id))return;g.guesses.push(id);persist();$('q').value='';shut();
@@ -394,7 +395,7 @@ let hits=[],cur=0;
 const shut=()=>{$('list').hidden=true;hits=[];$('q').setAttribute('aria-expanded','false');$('q').removeAttribute('aria-activedescendant')};
 function look(){
   const words=norm($('q').value).split(' ').filter(Boolean);if(!words.length)return shut();
-  hits=ALL.filter(s=>(mode==='free'&&style?s.styles.includes(style):!isGar(s))&&!g.guesses.includes(s.id)&&words.every(w=>norm(label(s)).includes(w))).sort((x,y)=>norm(y.title).startsWith(words[0])-norm(x.title).startsWith(words[0])||x.title.localeCompare(y.title)).slice(0,30);cur=0;show()}
+  hits=ALL.filter(s=>!HIDDEN(s)&&(mode==='free'&&style?s.styles.includes(style):!isGar(s))&&!g.guesses.includes(s.id)&&words.every(w=>norm(label(s)).includes(w))).sort((x,y)=>norm(y.title).startsWith(words[0])-norm(x.title).startsWith(words[0])||x.title.localeCompare(y.title)).slice(0,30);cur=0;show()}
 function show(){
   $('list').hidden=false;$('q').setAttribute('aria-expanded','true');
   $('list').replaceChildren(...(hits.length?hits.map((s,i)=>{const li=el('li',{id:'o'+i,onmousedown:e=>{e.preventDefault()},onclick:()=>guess(s.id)},el('img',{src:s.art,alt:'',loading:'lazy'}),el('span',{},el('b',{textContent:s.title}),names(s).join(', ')));li.setAttribute('role','option');li.setAttribute('aria-selected',i===cur);return li}):[el('li',{className:'none',textContent:'No song matches that'+(mode==='free'&&style?' in '+style:'')})]));
